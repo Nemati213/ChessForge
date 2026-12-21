@@ -35,10 +35,14 @@ class PgnImporterTest {
     void handlesCastlingEnPassantAndPromotion() {
         var game = importer.parse("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O 1/2-1/2");
         assertEquals("e1g1", game.plies().get(8).uci());
+        assertEquals("O-O", game.sanAt(8, "e1g1"));
         var ep = importer.parse("1. e4 a6 2. e5 d5 3. exd6 1-0");
         assertEquals("e5d6", ep.plies().get(4).uci());
+        assertEquals("exd6", ep.sanAt(4, "e5d6"));
         var promotion = importer.parse("1. a4 h5 2. a5 h4 3. a6 h3 4. axb7 hxg2 5. bxa8=Q 1-0");
         assertEquals("b7a8q", promotion.plies().get(8).uci());
+        assertEquals("bxa8=Q", promotion.sanAt(8, "b7a8q"));
+        assertEquals("gxh1=Q", promotion.sanAt(9, "g2h1q"));
     }
 
     @ParameterizedTest
