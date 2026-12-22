@@ -1,50 +1,66 @@
 package ru.itmo.nemat.chessforge.engine;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import ru.itmo.nemat.chessforge.analysis.GameAnalyzer;
 import ru.itmo.nemat.chessforge.analysis.MoveClassification;
+import ru.itmo.nemat.chessforge.execution.EngineWorkerPool;
 import ru.itmo.nemat.chessforge.game.PgnImporter;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.assertj.core.api.Assertions.assertThat;
 
+@EnabledIfEnvironmentVariable(named = "STOCKFISH_PATH", matches = ".+")
 class StockfishTest {
+    private final UciEngineFactory factory = new UciEngineFactory(Path.of(System.getenv("STOCKFISH_PATH")));
+
     @Test
-    @EnabledIfEnvironmentVariable(named = "STOCKFISH_PATH", matches = ".+")
     void fullReportFindsFoolsMate() throws Exception {
         var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
-        try (ChessEngine engine = UciEngine.start(Path.of(System.getenv("STOCKFISH_PATH")))) {
+        try (ChessEngine engine = factory.create()) {
             var report = new GameAnalyzer(engine).analyze(game, 10);
-            assertEquals(4, report.moves().size());
+            assertThat(report.moves()).hasSize(4);
             var blunder = report.moves().get(2);
             var mate = report.moves().get(3);
-            assertEquals(MoveClassification.BLUNDER, blunder.classification());
-            assertEquals(new Evaluation(Evaluation.Type.MATE, -1), blunder.after().orElseThrow());
-            assertEquals(MoveClassification.BEST, mate.classification());
-            assertEquals("d8h4", mate.bestMove().orElseThrow());
-            assertEquals("d8h4", mate.variation().get(0));
-            assertTrue(mate.centipawnLoss().isEmpty());
+            assertThat(blunder.classification()).isEqualTo(MoveClassification.BLUNDER);
+            assertThat(blunder.after()).contains(new Evaluation(Evaluation.Type.MATE, -1));
+            assertThat(mate.classification()).isEqualTo(MoveClassification.BEST);
+            assertThat(mate.bestMove()).contains("d8h4");
+            assertThat(mate.variation()).startsWith("d8h4");
+            assertThat(mate.centipawnLoss()).isEmpty();
         }
     }
 
     @Test
-    @EnabledIfEnvironmentVariable(named = "STOCKFISH_PATH", matches = ".+")
     void analyzesThreePositionsOfTheSameGame() throws Exception {
         var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
-        try (ChessEngine engine = UciEngine.start(Path.of(System.getenv("STOCKFISH_PATH")))) {
+        try (ChessEngine engine = factory.create()) {
             var ordinary = engine.analyze(game.movesThrough(2), 8);
-            assertTrue(ordinary.bestMove().isPresent());
-            assertEquals(Evaluation.Type.CP, ordinary.line().orElseThrow().score().type());
+            assertThat(ordinary.bestMove()).isPresent();
+            assertThat(ordinary.line().orElseThrow().score().type()).isEqualTo(Evaluation.Type.CP);
 
             var mate = engine.analyze(game.movesThrough(3), 8);
-            assertEquals("d8h4", mate.bestMove().orElseThrow());
-            assertEquals(new Evaluation(Evaluation.Type.MATE, 1), mate.line().orElseThrow().score());
+            assertThat(mate.bestMove()).contains("d8h4");
+            assertThat(mate.line().orElseThrow().score()).isEqualTo(new Evaluation(Evaluation.Type.MATE, 1));
 
             var end = engine.analyze(game.movesThrough(4), 8);
-            assertTrue(end.bestMove().isEmpty());
+            assertThat(end.bestMove()).isEmpty();
+        }
+    }
+
+    @Test
+    @Timeout(15)
+    void searchesWithTwoStockfishProcesses() throws Exception {
+        var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
+        try (var pool = EngineWorkerPool.start(2, 2, factory)) {
+            var normal = pool.submit(2, game.movesThrough(2), 8);
+            var mate = pool.submit(3, game.movesThrough(3), 8);
+            assertThat(normal.get(5, SECONDS).line().orElseThrow().score().type()).isEqualTo(Evaluation.Type.CP);
+            assertThat(mate.get(5, SECONDS).bestMove()).contains("d8h4");
         }
     }
 }
