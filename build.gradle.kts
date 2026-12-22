@@ -22,15 +22,26 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(17)
 }
 
+val mockitoVersion = "5.23.0"
+val mockitoAgent by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
 dependencies {
     implementation("com.github.bhlangonijr:chesslib:1.3.7")
 
-    testImplementation(platform("org.junit:junit-bom:5.10.0"))
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.mockito:mockito-junit-jupiter:$mockitoVersion")
+    mockitoAgent("org.mockito:mockito-core:$mockitoVersion")
+    testImplementation("org.assertj:assertj-core:3.27.7")
+    testImplementation("org.awaitility:awaitility:4.3.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs("-javaagent:${mockitoAgent.singleFile.absolutePath}")
     inputs.property("stockfishPath", providers.environmentVariable("STOCKFISH_PATH").orElse(""))
 }

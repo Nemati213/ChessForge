@@ -9,7 +9,7 @@ import ru.itmo.nemat.chessforge.game.ImportedGame;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.*;
 import static ru.itmo.nemat.chessforge.analysis.MoveClassification.*;
 import static ru.itmo.nemat.chessforge.engine.Evaluation.Type.*;
 
@@ -27,8 +27,8 @@ class MoveClassifierTest {
         var start = new Evaluation(CP, 100);
         for (var move : List.of(move(1, start, new Evaluation(CP, 100 - loss)),
                 move(2, start, new Evaluation(CP, 100 + loss)))) {
-            assertEquals(Math.max(0, loss), move.centipawnLoss().orElseThrow());
-            assertEquals(expected, move.classification());
+            assertThat(move.centipawnLoss()).hasValue(Math.max(0, loss));
+            assertThat(move.classification()).isEqualTo(expected);
         }
     }
 
@@ -37,8 +37,8 @@ class MoveClassifierTest {
         var played = new ImportedGame.Ply("d4", "d2d4", "");
         var move = new MoveAnalysis(1, played, Optional.of("d2d4"), Optional.of(new Evaluation(CP, 100)),
                 Optional.of(new Evaluation(CP, 60)), List.of());
-        assertEquals(40, move.centipawnLoss().orElseThrow());
-        assertEquals(BEST, move.classification());
+        assertThat(move.centipawnLoss()).hasValue(40);
+        assertThat(move.classification()).isEqualTo(BEST);
     }
 
     @Test
@@ -46,12 +46,12 @@ class MoveClassifierTest {
         var cp = new Evaluation(CP, 25);
         var whiteMate = new Evaluation(MATE, 3);
         var blackMate = new Evaluation(MATE, -2);
-        assertEquals(BLUNDER, move(2, cp, whiteMate).classification());
-        assertEquals(EXCELLENT, move(2, cp, blackMate).classification());
-        assertEquals(EXCELLENT, move(1, cp, whiteMate).classification());
-        assertEquals(UNCLASSIFIED, move(1, blackMate, blackMate).classification());
-        assertEquals(UNCLASSIFIED, move(1, whiteMate, cp).classification());
-        assertTrue(move(1, whiteMate, cp).centipawnLoss().isEmpty());
-        assertTrue(move(2, blackMate, whiteMate).centipawnLoss().isEmpty());
+        assertThat(move(2, cp, whiteMate).classification()).isEqualTo(BLUNDER);
+        assertThat(move(2, cp, blackMate).classification()).isEqualTo(EXCELLENT);
+        assertThat(move(1, cp, whiteMate).classification()).isEqualTo(EXCELLENT);
+        assertThat(move(1, blackMate, blackMate).classification()).isEqualTo(UNCLASSIFIED);
+        assertThat(move(1, whiteMate, cp).classification()).isEqualTo(UNCLASSIFIED);
+        assertThat(move(1, whiteMate, cp).centipawnLoss()).isEmpty();
+        assertThat(move(2, blackMate, whiteMate).centipawnLoss()).isEmpty();
     }
 }

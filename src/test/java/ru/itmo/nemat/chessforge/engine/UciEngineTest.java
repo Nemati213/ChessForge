@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeoutException;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.assertj.core.api.Assertions.*;
 
 class UciEngineTest {
     @TempDir Path temp;
@@ -26,20 +27,20 @@ class UciEngineTest {
 
     private void assertExited() throws IOException {
         long pid = Long.parseLong(Files.readString(temp.resolve("pid")));
-        assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false));
+        assertThat(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)).isFalse();
     }
 
     @Test
     void rejectsInvalidInputAndClosesIdempotently() throws Exception {
         var engine = start("ok");
         try (engine) {
-            assertThrows(IllegalArgumentException.class, () -> engine.analyze(List.of("e2e4\nquit"), 8));
-            assertThrows(IllegalArgumentException.class, () -> engine.analyze(List.of(), 0));
-            assertEquals("e2e4", engine.analyze(List.of(), 8).bestMove().orElseThrow());
+            assertThatIllegalArgumentException().isThrownBy(() -> engine.analyze(List.of("e2e4\nquit"), 8));
+            assertThatIllegalArgumentException().isThrownBy(() -> engine.analyze(List.of(), 0));
+            assertThat(engine.analyze(List.of(), 8).bestMove()).contains("e2e4");
         }
         engine.close();
         assertExited();
-        assertThrows(IllegalStateException.class, () -> engine.analyze(List.of(), 8));
+        assertThatIllegalStateException().isThrownBy(() -> engine.analyze(List.of(), 8));
     }
 
     @Test
@@ -49,8 +50,8 @@ class UciEngineTest {
             for (int i = 0; i < 10; i++) {
                 var white = pool.submit(() -> engine.analyze(List.of(), 8));
                 var black = pool.submit(() -> engine.analyze(List.of("e2e4"), 8));
-                assertEquals("e2e4", white.get().bestMove().orElseThrow());
-                assertEquals("e7e5", black.get().bestMove().orElseThrow());
+                assertThat(white.get(5, SECONDS).bestMove()).contains("e2e4");
+                assertThat(black.get(5, SECONDS).bestMove()).contains("e7e5");
             }
         } finally {
             pool.shutdownNow();
@@ -59,17 +60,17 @@ class UciEngineTest {
 
     @Test
     void reportsEarlyExitDuringHandshake() throws IOException {
-        assertThrows(EOFException.class, () -> start("exit"));
+        assertThatExceptionOfType(EOFException.class).isThrownBy(() -> start("exit"));
         assertExited();
     }
 
     @Test
     void hungSearchKillsTheProcessAndInvalidatesTheSession() throws Exception {
         try (var engine = start("hang")) {
-            var error = assertThrows(IOException.class, () -> engine.analyze(List.of(), 8));
-            assertInstanceOf(TimeoutException.class, error.getCause());
+            assertThatExceptionOfType(IOException.class).isThrownBy(() -> engine.analyze(List.of(), 8))
+                    .withCauseInstanceOf(TimeoutException.class);
             assertExited();
-            assertThrows(IllegalStateException.class, () -> engine.analyze(List.of(), 8));
+            assertThatIllegalStateException().isThrownBy(() -> engine.analyze(List.of(), 8));
         }
     }
 }
