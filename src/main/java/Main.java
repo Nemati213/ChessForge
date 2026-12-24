@@ -1,5 +1,5 @@
 import ru.itmo.nemat.chessforge.analysis.GameAnalysis;
-import ru.itmo.nemat.chessforge.analysis.GameAnalyzer;
+import ru.itmo.nemat.chessforge.analysis.SequentialGameAnalyzer;
 import ru.itmo.nemat.chessforge.engine.ChessEngine;
 import ru.itmo.nemat.chessforge.engine.Evaluation;
 import ru.itmo.nemat.chessforge.engine.UciEngine;
@@ -27,7 +27,7 @@ public class Main {
         try (ChessEngine engine = UciEngine.start(enginePath())) {
             if (wholeGame) {
                 System.out.printf("Analyzing %d positions at depth %d...%n", game.plies().size() + 1, depth);
-                printReport(new GameAnalyzer(engine).analyze(game, depth));
+                printReport(new SequentialGameAnalyzer(engine).analyze(game, depth));
                 return;
             }
             System.out.printf("Ply %d/%d: %s%n", ply, game.plies().size(), game.fenAt(ply));

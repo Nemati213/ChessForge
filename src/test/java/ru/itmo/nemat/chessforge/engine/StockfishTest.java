@@ -3,7 +3,7 @@ package ru.itmo.nemat.chessforge.engine;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import ru.itmo.nemat.chessforge.analysis.GameAnalyzer;
+import ru.itmo.nemat.chessforge.analysis.SequentialGameAnalyzer;
 import ru.itmo.nemat.chessforge.analysis.MoveClassification;
 import ru.itmo.nemat.chessforge.execution.EngineWorkerPool;
 import ru.itmo.nemat.chessforge.game.PgnImporter;
@@ -48,7 +48,7 @@ class StockfishTest {
     void fullReportFindsFoolsMate() throws Exception {
         var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
         try (ChessEngine engine = factory.create()) {
-            var report = new GameAnalyzer(engine).analyze(game, 10);
+            var report = new SequentialGameAnalyzer(engine).analyze(game, 10);
             assertThat(report.moves()).hasSize(4);
             var blunder = report.moves().get(2);
             var mate = report.moves().get(3);

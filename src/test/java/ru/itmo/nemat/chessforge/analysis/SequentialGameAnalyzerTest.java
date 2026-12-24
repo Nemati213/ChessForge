@@ -21,7 +21,7 @@ import static ru.itmo.nemat.chessforge.analysis.MoveClassification.*;
 import static ru.itmo.nemat.chessforge.engine.Evaluation.Type.*;
 
 @ExtendWith(MockitoExtension.class)
-class GameAnalyzerTest {
+class SequentialGameAnalyzerTest {
     private static final EngineAnalysis EMPTY = new EngineAnalysis(Optional.empty(), Optional.empty());
 
     @Mock ChessEngine engine;
@@ -40,7 +40,7 @@ class GameAnalyzerTest {
                 response("b1c3", new Evaluation(CP, 55)),
                 response("d8h4", new Evaluation(MATE, 1)), EMPTY);
 
-        var report = new GameAnalyzer(engine).analyze(game, 10);
+        var report = new SequentialGameAnalyzer(engine).analyze(game, 10);
 
         ArgumentCaptor<List<String>> history = ArgumentCaptor.captor();
         verify(engine, times(5)).analyze(history.capture(), eq(10));
@@ -77,7 +77,7 @@ class GameAnalyzerTest {
         var game = new PgnImporter().parse("1. d4 d5 1/2-1/2");
         when(engine.analyze(anyList(), eq(10))).thenReturn(EMPTY, response("d7d5", new Evaluation(CP, 9)), EMPTY);
 
-        var moves = new GameAnalyzer(engine).analyze(game, 10).moves();
+        var moves = new SequentialGameAnalyzer(engine).analyze(game, 10).moves();
 
         assertThat(moves.get(0).variation()).isEmpty();
         assertThat(moves.get(0).before()).isEmpty();
@@ -90,7 +90,7 @@ class GameAnalyzerTest {
     @Test
     void rejectsInvalidDepthBeforeStartingSearch() {
         var game = new PgnImporter().parse("1. e4 1-0");
-        assertThatIllegalArgumentException().isThrownBy(() -> new GameAnalyzer(engine).analyze(game, 0));
+        assertThatIllegalArgumentException().isThrownBy(() -> new SequentialGameAnalyzer(engine).analyze(game, 0));
         verifyNoInteractions(engine);
     }
 
@@ -100,7 +100,7 @@ class GameAnalyzerTest {
         var failure = new IOException("engine stopped");
         when(engine.analyze(anyList(), eq(10))).thenReturn(EMPTY).thenThrow(failure);
 
-        assertThatThrownBy(() -> new GameAnalyzer(engine).analyze(game, 10)).isSameAs(failure);
+        assertThatThrownBy(() -> new SequentialGameAnalyzer(engine).analyze(game, 10)).isSameAs(failure);
         verify(engine, times(2)).analyze(anyList(), eq(10));
     }
 }
