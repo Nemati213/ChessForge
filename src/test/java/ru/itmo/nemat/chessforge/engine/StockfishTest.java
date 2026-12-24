@@ -16,7 +16,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @EnabledIfEnvironmentVariable(named = "STOCKFISH_PATH", matches = ".+")
 class StockfishTest {
-    private final UciEngineFactory factory = new UciEngineFactory(Path.of(System.getenv("STOCKFISH_PATH")));
+    private final UciEngineFactory factory = new UciEngineFactory(Path.of(System.getenv("STOCKFISH_PATH")),
+            new UciEngineOptions(1, 16));
+
+    @Test
+    void analyzesWithConfiguredResources() throws Exception {
+        var configuredFactory = new UciEngineFactory(factory.executable(), new UciEngineOptions(2, 64));
+        var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
+        try (var engine = configuredFactory.create()) {
+            var mate = engine.analyze(game.movesThrough(3), 8);
+            assertThat(mate.bestMove()).contains("d8h4");
+            assertThat(mate.line().orElseThrow().score()).isEqualTo(new Evaluation(Evaluation.Type.MATE, 1));
+        }
+    }
+
+    @Test
+    void analyzesAnotherPositionAfterReset() throws Exception {
+        var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
+        try (var engine = UciEngine.start(factory.executable(), factory.options())) {
+            assertThat(engine.analyze(game.movesThrough(3), 8).bestMove()).contains("d8h4");
+
+            engine.reset();
+
+            var initial = engine.analyze(game.movesThrough(0), 8);
+            assertThat(initial.bestMove()).isPresent();
+            assertThat(initial.line().orElseThrow().score().type()).isEqualTo(Evaluation.Type.CP);
+        }
+    }
 
     @Test
     void fullReportFindsFoolsMate() throws Exception {

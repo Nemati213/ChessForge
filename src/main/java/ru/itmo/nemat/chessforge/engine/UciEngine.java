@@ -7,15 +7,24 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 public final class UciEngine implements ChessEngine {
+    private static final Pattern RESOURCE_OPTION = Pattern.compile(
+            "option\\s+name\\s+(Threads|Hash)\\s+type\\s+spin\\s+default\\s+-?\\d+\\s+min\\s+(-?\\d+)\\s+max\\s+(-?\\d+)");
+
+    private record SpinRange(long min, long max) {}
+
     private final Process process;
     private final BufferedWriter writer;
     private final BufferedReader reader;
@@ -30,17 +39,62 @@ public final class UciEngine implements ChessEngine {
         return start(List.of(executable.toString()), Duration.ofSeconds(30));
     }
 
+    public static UciEngine start(Path executable, UciEngineOptions options) throws IOException, InterruptedException {
+        return start(List.of(executable.toString()), Duration.ofSeconds(30), options);
+    }
+
     static UciEngine start(List<String> command, Duration timeout) throws IOException, InterruptedException {
+        return start(command, timeout, Optional.empty());
+    }
+
+    static UciEngine start(List<String> command, Duration timeout, UciEngineOptions options)
+            throws IOException, InterruptedException {
+        return start(command, timeout, Optional.of(options));
+    }
+
+    private static UciEngine start(List<String> command, Duration timeout, Optional<UciEngineOptions> options)
+            throws IOException, InterruptedException {
         var engine = new UciEngine(command, timeout);
         engine.exchange(() -> {
             engine.send("uci");
-            engine.await("uciok");
+            if (options.isPresent()) {
+                engine.configure(options.get());
+            } else {
+                engine.await("uciok");
+            }
             engine.send("ucinewgame");
             engine.send("isready");
             engine.await("readyok");
             return null;
         });
         return engine;
+    }
+
+    private void configure(UciEngineOptions options) throws IOException {
+        Map<String, SpinRange> ranges = new HashMap<>();
+        String line;
+        while (!(line = read("uciok")).equals("uciok")) {
+            var matcher = RESOURCE_OPTION.matcher(line);
+            if (matcher.matches()) {
+                ranges.put(matcher.group(1), new SpinRange(
+                        Long.parseLong(matcher.group(2)), Long.parseLong(matcher.group(3))));
+            }
+        }
+        validateOption(ranges, "Threads", options.threads());
+        validateOption(ranges, "Hash", options.hashMb());
+        send("setoption name Threads value " + options.threads());
+        send("setoption name Hash value " + options.hashMb());
+    }
+
+    private static void validateOption(Map<String, SpinRange> ranges, String name, int value) throws IOException {
+        var range = ranges.get(name);
+        if (range == null) {
+            throw new IOException("Engine does not advertise spin option " + name);
+        }
+        if (value < range.min() || value > range.max()) {
+            throw new IOException("Engine option " + name + " requires a value in "
+                    + range.min() + ".." + range.max() + ", got " + value);
+        }
     }
 
     private UciEngine(List<String> command, Duration timeout) throws IOException {
@@ -141,5 +195,15 @@ public final class UciEngine implements ChessEngine {
             abort();
             Thread.currentThread().interrupt();
         }
+    }
+
+    public synchronized void reset()
+            throws IOException, InterruptedException {
+        exchange(() -> {
+            send("ucinewgame");
+            send("isready");
+            await("readyok");
+            return null;
+        });
     }
 }
