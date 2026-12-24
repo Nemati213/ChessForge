@@ -1,0 +1,5 @@
+first,second,evalAfter,evalAfterGames,cpPairs,cpPairsGames,cp50,cp50Games,cp100,cp100Games,best,bestGames,pv,pvGames,classChanged,classChangedGames,severeChanged,severeChangedGames,blunderChanged,blunderChangedGames,any,anyGames
+reset64,reset32,29,17,3061,42,2,2,0,0,8,6,28,17,13,8,0,0,0,0,35,17
+reset64,reset16,114,36,3061,42,4,4,0,0,28,15,117,36,28,19,0,0,0,0,129,37
+reset32,reset16,101,35,3061,42,3,3,0,0,27,14,105,34,25,17,0,0,0,0,113,36
+reset64,pool64,2763,42,3061,42,124,26,20,7,676,42,2883,42,705,42,41,16,8,7,2924,42

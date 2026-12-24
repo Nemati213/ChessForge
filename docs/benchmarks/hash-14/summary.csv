@@ -1,0 +1,5 @@
+mode,runs,seconds,rep1,median,p95,max,cpuSeconds,avgCores,wsPeakMiB,privatePeakMiB,resetMedMs,resetP95Ms,sumResetSec,vsPoolPct,vsPoolMedianPct,fasterPool,vs64MedianPct,faster64,evalAfter,evalAfterGames,cpPairs,cpPairsGames,cp50,cp50Games,cp100,cp100Games,best,bestGames,pv,pvGames,classChanged,classChangedGames,severeChanged,severeChangedGames,blunderChanged,blunderChangedGames,any,anyGames
+pool64,84,617.968,324.744,6.595,13.984,25.665,2029.891,3.285,1177.719,432.664,0,0,0,0,0,0,-17.258,35,2156,42,3061,42,136,26,25,14,553,41,2252,42,572,42,39,15,5,5,2293,42
+reset64,84,734.746,364.365,8.011,15.197,29.656,2477.047,3.371,1177.738,432.711,30.785,53.706,193.381,18.897,20.859,7,0,0,0,0,3061,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+reset32,84,689.571,345.453,7.347,15.088,27.295,2313.297,3.355,1049.738,304.477,19.413,36.245,131.48,11.587,16.347,13,-7.331,32,0,0,3061,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+reset16,84,690.352,354.108,7.141,15.643,26.146,2324.609,3.367,985.359,240.348,16.558,28.353,108.909,11.713,13.638,9,-7.778,32,0,0,3061,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
