@@ -83,6 +83,10 @@ public final class EngineWorkerPool implements AutoCloseable {
         }
     }
 
+    public int parallelism() {
+        return workers.size();
+    }
+
     public CompletableFuture<EngineAnalysis> submit(int positionIndex, List<String> moves, int depth)
             throws InterruptedException {
         if (closed.get()) {

@@ -3,8 +3,10 @@ package ru.itmo.nemat.chessforge.engine;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import ru.itmo.nemat.chessforge.analysis.SequentialGameAnalyzer;
+import ru.itmo.nemat.chessforge.analysis.GameAnalysis;
 import ru.itmo.nemat.chessforge.analysis.MoveClassification;
+import ru.itmo.nemat.chessforge.analysis.ParallelGameAnalyzer;
+import ru.itmo.nemat.chessforge.analysis.SequentialGameAnalyzer;
 import ru.itmo.nemat.chessforge.execution.EngineWorkerPool;
 import ru.itmo.nemat.chessforge.game.PgnImporter;
 
@@ -48,17 +50,29 @@ class StockfishTest {
     void fullReportFindsFoolsMate() throws Exception {
         var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
         try (ChessEngine engine = factory.create()) {
-            var report = new SequentialGameAnalyzer(engine).analyze(game, 10);
-            assertThat(report.moves()).hasSize(4);
-            var blunder = report.moves().get(2);
-            var mate = report.moves().get(3);
-            assertThat(blunder.classification()).isEqualTo(MoveClassification.BLUNDER);
-            assertThat(blunder.after()).contains(new Evaluation(Evaluation.Type.MATE, -1));
-            assertThat(mate.classification()).isEqualTo(MoveClassification.BEST);
-            assertThat(mate.bestMove()).contains("d8h4");
-            assertThat(mate.variation()).startsWith("d8h4");
-            assertThat(mate.centipawnLoss()).isEmpty();
+            assertFoolsMate(new SequentialGameAnalyzer(engine).analyze(game, 10));
         }
+    }
+
+    @Test
+    @Timeout(30)
+    void parallelReportFindsFoolsMate() throws Exception {
+        var game = new PgnImporter().parse(Files.readString(Path.of("examples/fools-mate.pgn")));
+        try (var pool = EngineWorkerPool.start(2, 1, factory)) {
+            assertFoolsMate(new ParallelGameAnalyzer(pool).analyze(game, 10));
+        }
+    }
+
+    private static void assertFoolsMate(GameAnalysis report) {
+        assertThat(report.moves()).hasSize(4);
+        var blunder = report.moves().get(2);
+        var mate = report.moves().get(3);
+        assertThat(blunder.classification()).isEqualTo(MoveClassification.BLUNDER);
+        assertThat(blunder.after()).contains(new Evaluation(Evaluation.Type.MATE, -1));
+        assertThat(mate.classification()).isEqualTo(MoveClassification.BEST);
+        assertThat(mate.bestMove()).contains("d8h4");
+        assertThat(mate.variation()).startsWith("d8h4");
+        assertThat(mate.centipawnLoss()).isEmpty();
     }
 
     @Test
