@@ -17,6 +17,13 @@ application {
     mainClass.set("Main")
 }
 
+tasks.register<JavaExec>("benchmark") {
+    group = "application"
+    description = "Benchmark complete game analysis with warmups, repeated runs and optional CSV export"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("ru.itmo.nemat.chessforge.benchmark.BenchmarkRunner")
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
