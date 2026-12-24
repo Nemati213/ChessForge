@@ -1,0 +1,10 @@
+game,white,black,policy,plies,ms1,ms2,evalAfter,best,cls,pv,flips,blunders,cpPairs,cp50,cp100,tenfold,hundredfold,maxGap
+1,Ponomariov,Ivanchuk,pool,89,5297.673,2443.192,67,17,20,68,1,0,89,6,2,4,1,1026.382
+1,Ponomariov,Ivanchuk,reset,89,2941.809,3094.812,0,0,0,0,0,0,89,0,0,0,0,108.556
+1,Ponomariov,Ivanchuk,fixed,89,4889.285,4405.448,0,0,0,0,0,0,89,0,0,0,0,430.028
+2,Kasparov,Shirov,pool,51,903.571,905.239,37,3,2,40,0,0,51,0,0,0,0,157.12
+2,Kasparov,Shirov,reset,51,1329.493,1201.315,0,0,0,0,0,0,51,0,0,0,0,47.1
+2,Kasparov,Shirov,fixed,51,1102.699,1117.144,0,0,0,0,0,0,51,0,0,0,0,34.757
+3,Ponomariov,Anand,pool,55,935.984,1050.833,27,6,9,44,0,0,55,1,0,4,0,248.87
+3,Ponomariov,Anand,reset,55,1411.75,1438.207,0,0,0,0,0,0,55,0,0,0,0,39.338
+3,Ponomariov,Anand,fixed,55,1235.926,1391.81,0,0,0,0,0,0,55,0,0,0,0,60.618
